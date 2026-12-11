@@ -1051,7 +1051,9 @@ func readBodyLenient(dec *imapwire.Decoder, options *Options) (imap.BodyStructur
 
 // copyValue re-encodes the next string, atom or list into buf, strings as
 // literals so their contents need no escaping. A missing SP between list
-// items is tolerated, and so is a run of SPs (iCloud).
+// items is tolerated, and so is a run of SPs (iCloud), also right after '('
+// or before ')' (NetEase sends "( "alternative" NIL NIL NIL)" for a multipart
+// without parts).
 func copyValue(dec *imapwire.Decoder, buf *bytes.Buffer, depth int) bool {
 	var s string
 	switch {
@@ -1065,9 +1067,12 @@ func copyValue(dec *imapwire.Decoder, buf *bytes.Buffer, depth int) bool {
 		return false
 	}
 	buf.WriteByte('(')
-	for i := 0; !dec.Special(')'); i++ {
+	for i := 0; ; i++ {
+		dec.SPs()
+		if dec.Special(')') {
+			break
+		}
 		if i > 0 {
-			dec.SPs()
 			buf.WriteByte(' ')
 		}
 		if !copyValue(dec, buf, depth+1) {

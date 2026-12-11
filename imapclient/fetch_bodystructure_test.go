@@ -21,6 +21,10 @@ func TestReadBodyLenient(t *testing.T) {
 		// https://github.com/emersion/go-imap/issues/659: no SP between strings.
 		// iCloud sends two SPs before the MD5 of a nested message/rfc822 part.
 		{"double space", `(("text" "plain" NIL NIL NIL "7bit" 10 1 NIL NIL NIL NIL)("message" "rfc822" NIL NIL NIL "7bit" 4351 (NIL NIL NIL NIL NIL NIL NIL NIL NIL NIL) ("text" "plain" NIL NIL NIL "7bit" 3 1 NIL NIL NIL NIL) 80  NIL ("ATTACHMENT" ("FILENAME" "mime-attachment")) NIL NIL) "mixed" ("boundary" "x") NIL NIL NIL)`, true},
+		// NetEase (163) sends a multipart with no parts as an SP where the
+		// parts would be: ( "alternative" NIL NIL NIL).
+		{"163 multipart without parts", `( "alternative" NIL NIL NIL)`, false},
+		{"SP before close", `(("text" "plain" NIL NIL NIL "7bit" 10 1 ) "mixed" )`, true},
 		{"adjacent strings", `(("text" "html" ("charset" "UTF-8") NIL NIL "quoted-printable" 1224 16)("application" "octet-stream" ("name" "a.pdf") NIL """" "base64" 65322) "MIXED")`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
