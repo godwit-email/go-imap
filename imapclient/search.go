@@ -84,7 +84,9 @@ func (c *Client) UIDSearch(criteria *imap.SearchCriteria, options *imap.SearchOp
 
 func (c *Client) handleSearch() error {
 	cmd := findPendingCmdByType[*SearchCommand](c)
-	for c.dec.SP() {
+	// Zoho sends two SPs when no message matches a CONDSTORE search:
+	// "* SEARCH  (MODSEQ 123)".
+	for c.dec.SPs() {
 		if c.dec.Special('(') {
 			var name string
 			if !c.dec.ExpectAtom(&name) || !c.dec.ExpectSP() {
